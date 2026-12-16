@@ -25,6 +25,8 @@ class Settings:
     heading_font: str = ""  # "" = same as the terminal
     show_sidebar: bool = True
     animations: bool = True
+    spellcheck: bool = True   # underline unknown words (Spanish + English)
+    autocorrect: bool = True  # fix obvious typos when a word is finished
     phone_photos: bool = True  # appear in LocalSend as "Notter" and put received photos in the page
     device_id: str = ""
     open_tabs: list[str] = field(default_factory=list)

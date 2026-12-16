@@ -29,11 +29,13 @@ from textual.strip import Strip
 from .bigtext import BigText
 from .motion import SmoothScroll
 from .config import IMAGE_EXTS
+from .spell import WORD_RE, speller
 from .doc import (
     HEADINGS, LIST_KINDS, PLAIN, Block, Fmt, number_labels, parse_doc, plain_text, text_block,
 )
 
 Pos = tuple[int, int]
+WORD_END = " .,;:!?)]}\"»…"
 
 
 @functools.lru_cache(maxsize=4096)
@@ -162,6 +164,7 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
     COMPONENT_CLASSES = {
         "editor--cursor", "editor--selection", "editor--muted", "editor--accent", "editor--code",
         "editor--callout", "editor--placeholder", "editor--error", "editor--done",
+        "editor--misspelled",
     }
 
     DEFAULT_CSS = """
@@ -179,6 +182,7 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
     RichEditor > .editor--placeholder { color: $text-disabled; }
     RichEditor > .editor--error { color: $text-error; }
     RichEditor > .editor--done { color: $text-muted; }
+    RichEditor > .editor--misspelled { color: $text-error; text-style: underline; }
     """
 
     BINDINGS = [
@@ -245,6 +249,12 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
             super().__init__()
             self.editor = editor
 
+    class SpellMenu(Message):
+        """Right-click on an underlined word."""
+        def __init__(self, editor: "RichEditor", bi: int, start: int, word: str, at: Offset) -> None:
+            super().__init__()
+            self.editor, self.bi, self.start, self.word, self.at = editor, bi, start, word, at
+
     class LinkRequested(Message):
         def __init__(self, editor: "RichEditor") -> None:
             super().__init__()
@@ -277,6 +287,13 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
         self._clip_plain = ""
         self._clip_blocks: list[Block] = []
         self.version = 0
+        # spelling
+        self.spellcheck = True     # underline unknown words
+        self.autocorrect = True    # fix obvious typos when a word is finished
+        self._spell_spans: dict[str, list[tuple[int, int]]] = {}
+        self._spell_queue: set[str] = set()
+        self._spell_busy = False
+        self._last_fix: tuple | None = None   # (word, version) of the last autocorrect
 
     def on_mount(self) -> None:
         self.relayout()
@@ -536,9 +553,13 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
             elif not text and len(self.blocks) == 1 and not self.read_only:
                 segs.append(Segment("Start writing…", base + gs("editor--placeholder")))
             else:
+                bad = self._misspelled_chars(row.bi, b, cursor_ci)
+                bad_style = gs("editor--misspelled")
                 run_text, run_style = "", None
                 for i in range(row.start, row.end):
                     st = kind_style + self._fmt_style(b.fmts[i], accent, code)
+                    if i in bad:
+                        st = st + bad_style
                     if sel is not None and sel[0] <= (row.bi, i) < sel[1]:
                         st = st + sel_style
                     if i == cursor_ci:
@@ -613,6 +634,10 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
     def action_undo(self) -> None:
         if not self._undo or self.read_only:
             return
+        if self._last_fix and self._last_fix[1] == self.version:
+            speller().ignore(self._last_fix[0])  # you undid it: leave this word alone
+            self._spell_spans.clear()
+        self._last_fix = None
         self._redo.append(([b.copy() for b in self.blocks], self.cur, self.anchor))
         self.blocks, self.cur, self.anchor = self._undo.pop()
         self._last_snap = ("", 0.0)
@@ -768,6 +793,8 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
         if ch in " -":
             self._autoformat()
         self._changed()
+        if ch in WORD_END:
+            self._word_finished(self.cur[0], self.cur[1] - 1)
         bi, ci = self.cur
         b = self.blocks[bi]
         if ch == "/" and prev_blank and not self.plain and b.kind != "code":
@@ -1344,9 +1371,9 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
         elif base == "ctrl+end":
             lb = self.blocks[-1]
             self._move_to((len(self.blocks) - 1, len(lb.text) if lb.is_text else 0), shift)
-        elif key == "enter":
-            self.split_block()
-        elif key == "shift+enter":
+        elif key in ("enter", "shift+enter"):
+            bi, ci = self.cur
+            self._word_finished(bi, ci)
             self.split_block()
         elif key == "backspace":
             self.backspace()
@@ -1385,6 +1412,14 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
         return event.y + int(self.scroll_offset.y), event.x
 
     def on_mouse_down(self, event: events.MouseDown) -> None:
+        if event.button == 3 and not self.read_only:
+            y, x = self._event_pos(event)
+            if 0 <= y < len(self._rows):
+                bi, ci = self._pos_at(y, x)
+                hit = self.word_at(bi, ci)
+                if hit and self.spellcheck and not speller().known(hit[1]):
+                    self.post_message(self.SpellMenu(self, bi, hit[0], hit[1], event.screen_offset))
+            return
         if event.button != 1:
             return
         self.focus()
@@ -1458,6 +1493,116 @@ class RichEditor(SmoothScroll, ScrollView, can_focus=True):
         elif event.chain >= 3:
             self.anchor, self.cur = (bi, 0), (bi, len(b.text))
             self._moved()
+
+    # ------------------------------------------------------------ spelling
+    @staticmethod
+    def _checkable(b: Block) -> bool:
+        return b.is_text and b.kind != "code"
+
+    def word_at(self, bi: int, ci: int) -> tuple[int, str] | None:
+        """(start, word) of the word under/just before a position."""
+        if not (0 <= bi < len(self.blocks)) or not self.blocks[bi].is_text:
+            return None
+        for m in WORD_RE.finditer(self.blocks[bi].text):
+            if m.start() <= ci <= m.end():
+                return m.start(), m.group()
+        return None
+
+    def _misspelled_chars(self, bi: int, b: Block, cursor_ci: int) -> set[int]:
+        if not self.spellcheck or self.read_only or not self._checkable(b) or not b.text:
+            return set()
+        sp = speller()
+        if not sp.ready:
+            return set()
+        spans = self._spell_spans.get(b.text)
+        if spans is None:
+            self._queue_spell(b.text)
+            return set()
+        out: set[int] = set()
+        for a, z in spans:
+            if a <= cursor_ci <= z:
+                continue  # still typing this word
+            if any(b.fmts[i].code or b.fmts[i].link for i in range(a, z)):
+                continue
+            out.update(range(a, z))
+        return out
+
+    def _queue_spell(self, text: str) -> None:
+        self._spell_queue.add(text)
+        if not self._spell_busy:
+            self._spell_busy = True
+            self.run_worker(self._spell_worker, thread=True, group="spell", exit_on_error=False)
+
+    def _spell_worker(self) -> None:
+        sp = speller()
+        try:
+            while self._spell_queue:
+                batch = list(self._spell_queue)
+                self._spell_queue.clear()
+                found = {t: sp.misspelled(t) for t in batch}
+                self.app.call_from_thread(self._spell_done, found)
+        finally:
+            self._spell_busy = False
+
+    def _spell_done(self, found: dict) -> None:
+        if len(self._spell_spans) > 4000:
+            self._spell_spans.clear()
+        self._spell_spans.update(found)
+        self.refresh()
+
+    def spell_reset(self) -> None:
+        self._spell_spans.clear()
+        self.refresh()
+
+    def _word_finished(self, bi: int, end: int) -> None:
+        """A word ends at (bi, end): fix it if it's an obvious typo."""
+        if not self.autocorrect or self.read_only or not speller().ready:
+            return
+        b = self.blocks[bi]
+        if not self._checkable(b) or end <= 0:
+            return
+        hit = self.word_at(bi, end)
+        if hit is None or hit[0] + len(hit[1]) != end:
+            return
+        start, word = hit
+        if any(b.fmts[i].code or b.fmts[i].link for i in range(start, end)):
+            return
+        if "/" in b.text[max(0, start - 8):start] or "@" in b.text[max(0, start - 1):start]:
+            return  # part of a link or an e-mail address
+        context = b.text
+
+        def work() -> None:
+            fix = speller().correction(word, context)
+            if fix:
+                self.app.call_from_thread(self.apply_fix, bi, start, word, fix)
+
+        self.run_worker(work, thread=True, group="autocorrect", exit_on_error=False)
+
+    def apply_fix(self, bi: int, start: int, word: str, fix: str, *, auto: bool = True) -> None:
+        """Replace `word` at (bi, start) with `fix`, if the text didn't change meanwhile."""
+        if not (0 <= bi < len(self.blocks)):
+            return
+        b = self.blocks[bi]
+        end = start + len(word)
+        if not b.is_text or b.text[start:end] != word:
+            return
+        if auto and self.cur[0] == bi and start <= self.cur[1] < end:
+            return  # you went back into the word
+        self._snap()
+        f = b.fmts[start]
+        b.text = b.text[:start] + fix + b.text[end:]
+        b.fmts = b.fmts[:start] + [f] * len(fix) + b.fmts[end:]
+        delta = len(fix) - len(word)
+
+        def shift(p):
+            if p is not None and p[0] == bi and p[1] >= end:
+                return (bi, p[1] + delta)
+            return p
+
+        self.cur = shift(self.cur)
+        self.anchor = shift(self.anchor)
+        self._changed()
+        self._last_fix = (word, self.version) if auto else None
 
     # ------------------------------------------------------------ info
     @property

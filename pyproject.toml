@@ -12,6 +12,7 @@ dependencies = [
     "textual[syntax]>=8.2.8",
     "textual-image>=0.14.4",
     "pillow-heif>=1.9.0",
+    "spylls>=0.1.7",
 ]
 
 [project.urls]

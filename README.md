@@ -13,6 +13,10 @@ headings are big, to-dos are checkboxes. There is no markup to type or read.
   images and links. Quick starts while typing: `# `, `- `, `[] `, `1. `, `> `, `---`.
 - **Text style** — `Ctrl+T` (or the **Aa Style** button) changes weight, size, text color and
   highlight, plus bold, italic, underline, strikethrough, code and links.
+- **Spelling in Spanish and English** — obvious typos are fixed as you finish each word
+  (`tambien` → `también`, `teh` → `the`), in either language, even mixed in the same page.
+  `Ctrl+Z` undoes a fix. Words Notter doesn't know are underlined in red; right-click one
+  for suggestions, to add it to your dictionary or to ignore it.
 - **Big headings** — in kitty, headings are drawn with a real font at a larger size.
   Pick the font in Settings. Other terminals show bold headings.
 - **Your terminal's colors** — Notter uses your terminal colors and keeps its background,
@@ -35,6 +39,9 @@ headings are big, to-dos are checkboxes. There is no markup to type or read.
   colors and underline), so it stays readable in any text editor.
 - `.txt` files open and save as plain text.
 - Pictures are copied into `~/Notes/.assets/`, next to your pages.
+- Spelling uses Hunspell dictionaries for Latin American Spanish (es_MX) and US English,
+  included with Notter. Words you add are saved in `~/.config/notter/words.txt`.
+  Turn underlining or autocorrect off in Settings → Editor.
 - Settings live in `~/.config/notter/config.json`, or change them from the ⚙ button.
 - Photos from the phone are received over your local network using the LocalSend protocol.
   You can turn this off in Settings → Phone.
@@ -70,4 +77,6 @@ To uninstall: `./install.sh --uninstall`. Your notes in `~/Notes` are kept.
 
 ## License
 
-MIT
+MIT. The spelling dictionaries in `src/notter/dicts/` keep their own licenses: the Spanish
+dictionary from the RLA-ES project (GPL 3, LGPL 3 or MPL 1.1, your choice) and the English
+dictionary from SCOWL (BSD-style). See the license files next to them.

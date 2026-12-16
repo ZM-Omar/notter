@@ -408,6 +408,8 @@ class SettingsScreen(PopIn, ModalScreen[None]):
                     ("full_width", "Full width page (off = centered column)"),
                     ("autosave", "Autosave a second after you stop typing"),
                     ("show_sidebar", "Show the sidebar"),
+                    ("spellcheck", "Underline misspelled words (Spanish + English)"),
+                    ("autocorrect", "Fix typos automatically as you type (Ctrl+Z undoes a fix)"),
                 ]:
                     with Horizontal(classes="row"):
                         yield Label(label, classes="row-label")

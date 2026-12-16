@@ -30,6 +30,7 @@ from .doc import COLORS, Block, parse_doc, write_doc
 from .editor import RichEditor, new_page_blocks
 from .phone import localsend_folder, recent_pictures, to_jpeg_if_heic
 from .receiver import Receiver, local_ipv4s
+from .spell import speller
 from .motion import SmoothScroll, enabled as motion_on, resize_width, slide_in
 from .screens import (
     SLASH_ITEMS, CommandMenu, ConfirmScreen, ContextMenu, FormatPanel, PathPicker, PromptScreen,
@@ -203,6 +204,10 @@ class NoteView(Vertical):
         ed.narrow = not self.settings.full_width
         ed.big_headings = self.settings.big_headings
         ed.heading_font = self.settings.heading_font or kitty_font_family() or "monospace"
+        if ed.spellcheck != self.settings.spellcheck:
+            ed.spell_reset()
+        ed.spellcheck = self.settings.spellcheck
+        ed.autocorrect = self.settings.autocorrect
         ed.theme_changed()
 
     def set_mode(self, mode: str) -> None:
@@ -417,6 +422,7 @@ class Notter(App):
         self.set_interval(3, self._watch_terminal_theme)
         self.receiver: Receiver | None = None
         self.run_worker(self._start_receiver(), exclusive=False)
+        self.run_worker(self._load_speller, thread=True, exit_on_error=False)
         self.call_after_refresh(self._restore)
 
     # ------------------------------------------------------------ terminal theme
@@ -1241,6 +1247,51 @@ class Notter(App):
     @on(DirectoryTree.FileSelected, "#tree")
     async def _tree_open(self, event: DirectoryTree.FileSelected) -> None:
         await self.open_path(Path(event.path))
+
+    # ------------------------------------------------------------ spelling
+    def _load_speller(self) -> None:
+        sp = speller()
+        sp.load()
+        if sp.error:
+            self.call_from_thread(self.notify, f"Spell check is off: {sp.error}", severity="warning")
+            return
+        def redraw() -> None:
+            for _, view in self.views():
+                view.editor.refresh()
+        self.call_from_thread(redraw)
+
+    @on(RichEditor.SpellMenu)
+    def _spell_menu(self, event: RichEditor.SpellMenu) -> None:
+        ed, bi, start, word = event.editor, event.bi, event.start, event.word
+        context = ed.blocks[bi].text if bi < len(ed.blocks) else ""
+
+        def find() -> None:
+            sugg = speller().suggestions(word, context)
+            self.call_from_thread(show, sugg)
+
+        def show(sugg: list[str]) -> None:
+            items = [(f"fix:{s}", f"   {s}") for s in sugg[:7]]
+            if not items:
+                items = [("none", "   (no suggestions)")]
+            items += [("add", f"＋ Add “{word}” to dictionary"), ("ignore", "⊘  Ignore")]
+
+            def done(choice: str | None) -> None:
+                if not choice:
+                    return
+                if choice.startswith("fix:"):
+                    ed.apply_fix(bi, start, word, choice[4:], auto=False)
+                elif choice == "add":
+                    speller().add_word(word)
+                elif choice == "ignore":
+                    speller().ignore(word)
+                if choice in ("add", "ignore"):
+                    for _, view in self.views():
+                        view.editor.spell_reset()
+                ed.focus()
+
+            self.push_screen(ContextMenu(items, event.at), done)
+
+        self.run_worker(find, thread=True, exit_on_error=False)
 
     def open_context_menu(self, at) -> None:
         node = self.query_one(NotesTree).cursor_node

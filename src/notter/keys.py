@@ -49,6 +49,7 @@ SHORTCUTS: list[tuple[str, list[tuple[str, str]]]] = [
         ("Enter on empty item", "End the list"),
         ("Backspace at start", "Turn block back into text"),
         ("Alt+M", "Insert image"),
+        ("Right-click a red word", "Spelling suggestions"),
         ("Alt+P", "Photo from phone (LocalSend)"),
         ("Type  - ␣  [] ␣  1. ␣  # ␣", "Quick list / to-do / numbers / heading"),
     ]),
