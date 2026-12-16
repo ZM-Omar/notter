@@ -1,0 +1,25 @@
+[project]
+name = "notter"
+version = "0.1.0"
+description = "A visual notebook for the terminal"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Omar Zatarain" }]
+requires-python = ">=3.13"
+dependencies = [
+    "pillow>=13.0.0",
+    "textual[syntax]>=8.2.8",
+    "textual-image>=0.14.4",
+    "pillow-heif>=1.9.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/ZM-Omar/notter"
+
+[project.scripts]
+notter = "notter:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"

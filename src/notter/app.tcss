@@ -1,0 +1,185 @@
+/* ---------- frame ---------- */
+Screen { background: $background; }
+
+#topbar {
+    height: 1;
+    background: $panel;
+    padding: 0 1;
+}
+#topbar Button { margin-left: 1; min-width: 3; }
+#brand { color: $accent; text-style: bold; padding: 0 1; }
+#crumb { width: 1fr; color: $text-muted; padding: 0 1; text-overflow: ellipsis; }
+
+#body { height: 1fr; }
+
+#status {
+    height: 1;
+    background: $panel;
+    color: $text-muted;
+}
+
+/* ---------- sidebar ---------- */
+#sidebar {
+    width: 32;
+    overflow: hidden hidden;
+    background: $surface;
+    border-right: vkey $panel-lighten-1;
+}
+#sidebar-head { height: 1; padding: 0 1; margin-bottom: 1; min-width: 31; }
+#sidebar-title { width: 1fr; color: $text-muted; text-style: bold; }
+#recent-title { color: $text-muted; text-style: bold; padding: 0 1; min-width: 31; }
+#recent { height: auto; max-height: 8; border: none; background: transparent; min-width: 31; margin-bottom: 1; }
+#sidebar-head Button { min-width: 3; margin-left: 1; }
+#tree {
+    min-width: 31;
+    background: $surface;
+    scrollbar-size-vertical: 1;
+    padding: 0 1;
+}
+
+/* ---------- tabs & empty state ---------- */
+#main { width: 1fr; }
+#tabs { height: 1fr; }
+#tabs TabPane { padding: 0; }
+#empty { height: 1fr; align: center middle; }
+#empty-box { width: 60; height: auto; margin-top: 4; }
+#empty-text {
+    width: 100%;
+    padding: 1 4;
+    border: round $panel-lighten-2;
+}
+#empty-recent-title { color: $text-muted; text-style: bold; margin: 1 0 0 1; }
+#empty-recent { height: auto; max-height: 12; border: none; background: transparent; }
+
+/* ---------- a note ---------- */
+.note { height: 1fr; }
+.editor { height: 1fr; padding: 1 0 0 0; }
+
+.findbar {
+    display: none;
+    height: 1;
+    background: $panel;
+    padding: 0 1;
+}
+.note.finding .findbar { display: block; }
+.findbar Input { width: 32; height: 1; border: none; padding: 0 1; margin-right: 1; background: $surface; }
+.findbar Button { margin-right: 1; min-width: 3; }
+.findbar .replace-input, .findbar .replace-one, .findbar .replace-all { display: none; }
+.note.replacing .findbar .replace-input,
+.note.replacing .findbar .replace-one,
+.note.replacing .findbar .replace-all { display: block; }
+
+/* ---------- "terminal" theme: let kitty's own background (opacity, blur, wallpaper) show ---------- */
+App.-theme-terminal Screen,
+App.-theme-terminal #body,
+App.-theme-terminal #main,
+App.-theme-terminal #tabs,
+App.-theme-terminal TabPane,
+App.-theme-terminal ContentSwitcher,
+App.-theme-terminal .note,
+App.-theme-terminal RichEditor,
+App.-theme-terminal #empty,
+App.-theme-terminal #topbar,
+App.-theme-terminal #status,
+App.-theme-terminal #sidebar,
+App.-theme-terminal #tree { background: ansi_default; }
+App.-theme-terminal #topbar { border-bottom: none; }
+App.-theme-terminal #topbar Button { background: ansi_default; }
+App.-theme-terminal #topbar Button:hover { background: $primary 30%; }
+App.-theme-terminal Tabs, App.-theme-terminal Tab { background: ansi_default; }
+App.-theme-terminal ModalScreen { background: $background 55%; }
+App.-theme-terminal ModalScreen.popup-screen { background: $background 15%; }
+
+/* ---------- popups & dialogs ---------- */
+.popup-screen { background: $background 10%; align: left top; }
+#menu {
+    width: 46;
+    height: auto;
+    max-height: 24;
+    background: $panel;
+    border: round $accent;
+    padding: 0 1;
+}
+.menu-title { color: $text-muted; text-style: bold; padding: 0 1; }
+#menu-filter { border: none; height: 1; padding: 0 1; background: $surface; margin-bottom: 1; }
+#menu-list { height: auto; max-height: 18; border: none; background: $panel; }
+
+#ctx {
+    width: 30;
+    height: auto;
+    background: $panel;
+    border: round $accent;
+}
+
+ConfirmScreen, PromptScreen, PathPicker, ShortcutsScreen, SettingsScreen {
+    align: center middle;
+    background: $background 60%;
+}
+.dialog {
+    width: 64;
+    height: auto;
+    max-height: 90%;
+    background: $panel;
+    border: round $accent;
+    padding: 1 2;
+}
+.dialog.wide { width: 100; height: 85%; }
+.dialog.huge { width: 96%; height: 92%; }
+.dialog.settings { width: 86; height: 88%; }
+.dialog-title { text-style: bold; color: $accent; margin-bottom: 1; }
+.dialog-body { margin-bottom: 1; }
+.dialog-help { color: $text-muted; margin-bottom: 1; }
+.dialog-head { height: 1; margin-bottom: 1; }
+.dialog-head .dialog-title { width: auto; padding: 0 2 0 0; margin: 0; }
+.dialog-head Input { width: 1fr; }
+.dialog-head Button { margin: 0 0 0 2; }
+.dialog-buttons { height: auto; align-horizontal: right; margin-top: 1; }
+.dialog-buttons Button { margin-left: 2; min-width: 10; }
+
+#picker-body { height: 1fr; margin-bottom: 1; }
+#picker-tree { width: 1fr; border: round $panel-lighten-2; background: $surface; }
+#picker-preview { width: 44; padding: 0 1; align-horizontal: center; }
+.preview-image { width: 40; height: 16; }
+
+#keys-scroll { height: 1fr; }
+#keys-grid { grid-size: 2; grid-gutter: 1 2; grid-rows: auto; height: auto; }
+.keys-card { height: auto; border: round $panel-lighten-2; padding: 0 1; }
+.keys-group { color: $accent; text-style: bold; }
+
+.settings-section { color: $accent; text-style: bold; margin: 1 0; }
+.settings-note {
+    color: $text-muted;
+    background: $boost;
+    padding: 1 2;
+    margin-bottom: 1;
+}
+.row { height: auto; margin-bottom: 1; }
+.row-label { width: 1fr; padding-top: 0; }
+.row Select { width: 34; }
+.row Input { width: 44; }
+.row Button { margin-left: 1; min-width: 6; }
+.row Switch { height: 1; border: none; padding: 0; width: 8; }
+.row Switch:focus { border: none; background-tint: $accent 20%; }
+#save-folder { color: $text-muted; margin-bottom: 1; }
+#save-folder-name { color: $accent; text-style: bold; }
+
+/* ---------- style panel ---------- */
+#fmt {
+    width: 64;
+    height: auto;
+    background: $panel;
+    border: round $accent;
+    padding: 0 1;
+}
+.fmt-head { height: 1; }
+.fmt-head Button { min-width: 3; width: 3; }
+.fmt-title { color: $accent; text-style: bold; width: auto; }
+.fmt-target { width: 1fr; padding: 0 1; }
+.fmt-label { color: $text-muted; margin-top: 1; }
+.fmt-row { height: 1; }
+.fmt-row Button { margin-right: 1; min-width: 5; }
+.fmt-row Button.-on { background: $primary; color: $text; text-style: bold; }
+.fmt-row Button.swatch { min-width: 3; width: 3; margin-right: 0; }
+.fmt-row Button.swatch.-on { text-style: bold reverse; }
+.fmt-row Input { width: 10; margin-left: 1; height: 1; border: none; padding: 0 1; background: $surface; }
+.fmt-foot { margin-top: 1; margin-bottom: 1; align-horizontal: right; }

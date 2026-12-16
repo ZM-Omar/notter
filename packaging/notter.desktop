@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Notter
+GenericName=Notebook
+Comment=A visual notebook for the terminal
+Exec=notter %F
+Terminal=true
+Icon=accessories-text-editor
+Categories=Utility;TextEditor;Office;
+Keywords=notes;notebook;markdown;todo;
+MimeType=text/plain;text/markdown;
+StartupNotify=false

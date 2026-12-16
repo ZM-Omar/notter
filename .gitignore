@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Build output
+*.log
+
+# Your notes and settings never live in this repo (they are in ~/Notes and
+# ~/.config/notter), but just in case someone points notes_dir here:
+Notes/
+.assets/
+*.md.bak
