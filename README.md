@@ -15,7 +15,7 @@ headings are big, to-dos are checkboxes. There is no markup to type or read.
   highlight, plus bold, italic, underline, strikethrough, code and links.
 - **Big headings** — in kitty, headings are drawn with a real font at a larger size.
   Pick the font in Settings. Other terminals show bold headings.
-- **Your terminal's colors** — Notter uses your kitty colors and keeps its background,
+- **Your terminal's colors** — Notter uses your terminal colors and keeps its background,
   opacity and blur. It follows along when you change your theme.
 - **Pictures** — paste a screenshot (`Ctrl+V`), drop an image file, or press `Alt+M`.
 - **Photos from your phone** — while Notter is open, it shows up as a device called
