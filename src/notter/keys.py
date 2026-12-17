@@ -7,6 +7,7 @@ SHORTCUTS: list[tuple[str, list[tuple[str, str]]]] = [
         ("Ctrl+S", "Save"),
         ("Ctrl+Shift+S  ·  F12", "Save as…"),
         ("Ctrl+W", "Close tab"),
+        ("Click ✕  ·  Middle-click", "Close a tab (asks to save changes)"),
         ("Ctrl+Shift+T", "Reopen closed tab"),
         ("Alt+N", "New folder"),
         ("Ctrl+Q", "Quit"),

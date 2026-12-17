@@ -617,7 +617,32 @@ class Notter(App):
 
     def tab_label(self, view: NoteView) -> str:
         icon = "📝" if view.is_rich else "📄"
-        return f"{icon} {human_name(view.path)}{' ●' if view.dirty else ''}"
+        return f"{icon} {human_name(view.path)}{' ●' if view.dirty else ''}  [$text-muted]✕[/]"
+
+    def _tab_at(self, x: int, y: int) -> tuple[str, NoteView, object] | None:
+        """The tab header at a screen position: (pane id, view, tab widget)."""
+        tabs = self.query_one(TabbedContent)
+        for pid, view in self.views():
+            try:
+                tab = tabs.get_tab(pid)
+            except Exception:
+                continue
+            if tab.region.contains(x, y):
+                return pid, view, tab
+        return None
+
+    async def on_click(self, event) -> None:
+        """Click the ✕ on a tab (or middle-click the tab) to close it."""
+        if self.screen is not self.screen_stack[0]:
+            return
+        hit = self._tab_at(event.screen_x, event.screen_y)
+        if hit is None:
+            return
+        pid, view, tab = hit
+        if event.screen_x >= tab.region.right - 3 or event.button == 2:
+            event.stop()
+            hit = (pid, view)
+            self.run_worker(self._close(*hit), exclusive=False)
 
     def update_tab(self, view: NoteView) -> None:
         for pid, v in self.views():
